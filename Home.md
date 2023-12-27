@@ -66,6 +66,10 @@ sudo apt-get install ufw
 
 ### master node configuration
 NOTE: setup should be done as "root" user (sudo su)
+Change the node name
+```
+sudo hostnamectl set-hostname faasr-master
+```
 ```
 kubeadm init
 ```
@@ -87,10 +91,6 @@ Create a network-use weaveNet
 kubectl apply -f https://github.com/weaveworks/weave/releases/download/v2.8.1/weave-daemonset-k8s.yaml
 ```
 
-Change the node name
-```
-sudo hostnamectl set-hostname faasr-master
-```
 Set up firewall
 ```
 sudo ufw default deny incoming
@@ -109,16 +109,16 @@ kubectl label node <MASTER_NODE_NAME> openwhisk-role=core
 
 ### worker node configuration
 NOTE: setup should be done as "root" user (sudo su)
+Change the node name
+```
+sudo hostnamectl set-hostname faasr-worker<WORKER_NODE_NUMBER>
+```
 ```
 kubeadm reset pre-flight checks
 ```
 Paste the kubeadm message from master node:
 ```
 kubeadm join <master node IP>:6443 --token <token> --discovery-token-ca-cert-hash <hash>
-```
-Change the node name
-```
-sudo hostnamectl set-hostname faasr-worker<WORKER_NODE_NUMBER>
 ```
 Set up firewall
 ```
