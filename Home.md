@@ -70,6 +70,7 @@ NOTE: setup should be done as "root" user (sudo su)
 kubeadm init
 ```
 Save the result: `kubeadm join <master node IP>:6443 --token <token> --discovery-token-ca-cert-hash <hash>`
+
 If you didn't save it, retrieve the token with following command:
 ```
 kubeadm token create --print-join-command
