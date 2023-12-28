@@ -10,23 +10,64 @@ https://github.com/FLARE-forecast/flare-forecast.github.io/wiki/FLARE-OpenWhisk-
 https://hbayraktar.medium.com/how-to-install-kubernetes-cluster-on-ubuntu-22-04-step-by-step-guide-7dbf7e8f5f99
 
 ## Pre-setup
+Update apt
 ```
+sudo apt update
+sudo apt upgrade
+```
+Disable swap
+```
+sudo swapoff -a
+sudo sed -i '/ swap / s/^\(.*\)$/#\1/g' /etc/fstab
+```
+Add kernel parameters
+```
+sudo tee /etc/modules-load.d/containerd.conf <<EOF
+overlay
+br_netfilter
+EOF
+sudo modprobe overlay
+sudo modprobe br_netfilter
+```
+Configure kernel parameters for kubernetes
+```
+sudo tee /etc/sysctl.d/kubernetes.conf <<EOF
+net.bridge.bridge-nf-call-ip6tables = 1
+net.bridge.bridge-nf-call-iptables = 1
+net.ipv4.ip_forward = 1
+EOF
+```
+Reload system
+```
+sudo sysctl --system
 ```
 
-
-## Install Docker
+## Install Docker/Containerd
 ```
 sudo apt update
 sudo apt install apt-transport-https ca-certificates curl software-properties-common
+sudo apt install -y curl gnupg2 software-properties-common apt-transport-https ca-certificates
 ```
 ```
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable"
 sudo apt update
 sudo apt install docker-ce docker-ce-cli containerd.io
 ```
 
 ## Post Docker installation
+Configure containerd
+```
+containerd config default | sudo tee /etc/containerd/config.toml >/dev/null 2>&1
+sudo sed -i 's/SystemdCgroup \= false/SystemdCgroup \= true/g' /etc/containerd/config.toml
+```
+Restart/enable
+```
+sudo systemctl restart containerd
+sudo systemctl enable containerd
+```
+(optional) Add docker user
 ```
 sudo usermod -aG docker ${USER}
 su - ${USER}
@@ -34,12 +75,13 @@ docker –version
 sudo systemctl start docker
 ```
 
+
 ## Install Kubernetes
 ### All nodes
-MUST off swap
+Add repository (Ubuntu 22.04)
 ```
-sudo swapoff -a
-sudo sed -i '/ swap / s/^\(.*\)$/#\1/g' /etc/fstab
+curl -s https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo gpg --dearmour -o /etc/apt/trusted.gpg.d/kubernetes-xenial.gpg
+sudo apt-add-repository "deb http://apt.kubernetes.io/ kubernetes-xenial main"
 ```
 ```
 sudo apt-get update
@@ -47,7 +89,7 @@ sudo apt-get update
 ```
 sudo apt-get install -y apt-transport-https ca-certificates curl gpg
 ```
-If your Ubuntu version is older than 22.04, create directory
+Create directory (Ubuntu older than 22.04)
 ```
 sudo mkdir -m 755 /etc/apt/keyrings
 ```
@@ -62,8 +104,8 @@ sudo apt-get install -y kubelet kubeadm kubectl
 
 ```
 sudo apt-mark hold kubelet kubeadm kubectl
-systemctl start kubelet
-systemctl enable kubelet
+sudo systemctl start kubelet
+sudo systemctl enable kubelet
 ```
 Install ufw(Uncomplicated Firewall)
 ```
@@ -79,13 +121,13 @@ Change the node name
 sudo hostnamectl set-hostname faasr-master
 ```
 ```
-kubeadm init
+sudo kubeadm init
 ```
 Save the result: `kubeadm join <master node IP>:6443 --token <token> --discovery-token-ca-cert-hash <hash>`
 
 If you didn't save it, retrieve the token with following command:
 ```
-kubeadm token create --print-join-command
+sudo kubeadm token create --print-join-command
 ```
 
 ```
@@ -104,11 +146,20 @@ Set up firewall
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow 6443/tcp
+sudo ufw allow 10250/tcp
+sudo ufw allow 10259/tcp
+sudo ufw allow 10257/tcp
+sudo ufw allow 443/tcp
+sudo ufw allow 80/tcp
 sudo ufw allow 22/tcp
 sudo ufw allow http
 sudo ufw allow https
 sudo ufw allow 31001/tcp
 sudo ufw enable
+```
+Check rules
+```
+sudo ufw status numbered
 ```
 Labeling the master node: core
 ```
@@ -122,22 +173,31 @@ Change the node name
 sudo hostnamectl set-hostname faasr-worker<WORKER_NODE_NUMBER>
 ```
 ```
-kubeadm reset pre-flight checks
+sudo kubeadm reset pre-flight checks
 ```
 Paste the kubeadm message from master node:
 ```
-kubeadm join <master node IP>:6443 --token <token> --discovery-token-ca-cert-hash <hash>
+sudo kubeadm join <master node IP>:6443 --token <token> --discovery-token-ca-cert-hash <hash>
 ```
 Set up firewall
 ```
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow 6443/tcp
+sudo ufw allow 10250/tcp
+sudo ufw allow 10259/tcp
+sudo ufw allow 10257/tcp
+sudo ufw allow 443/tcp
+sudo ufw allow 80/tcp
 sudo ufw allow 22/tcp
 sudo ufw allow http
 sudo ufw allow https
 sudo ufw allow 31001/tcp
 sudo ufw enable
+```
+Check rules
+```
+sudo ufw status numbered
 ```
 Labeling the master node: invoker
 ```
@@ -147,13 +207,13 @@ kubectl label node <WORKER_NODE_NAME> openwhisk-role=invoker
 ## Install Helm: master node
 Install snap
 ```
-apt install snapd
+sudo apt install snapd
 ```
 
 ```
 snap install helm --classic
-helm repo add openwhisk https://openwhisk.apache.org/charts
-helm repo update
+sudo helm repo add openwhisk https://openwhisk.apache.org/charts
+sudo helm repo update
 ```
 
 ## Deploy the openwhisk
@@ -188,6 +248,11 @@ whisk:
 
 nginx:
   httpsNodePort: 31001
+  certificate: # NOTE: certificate is Optional, default is self-signed certificate.
+    external: false # true if you are using file from external source.
+    cert_file: <YOUR_CRT_FILE>
+    key_file: <YOUR_KEY_FILE>
+    sslPassword: <YOUR_SSL_PW>
 
 k8s:
   persistence:
@@ -195,8 +260,18 @@ k8s:
 ```
 
 Deploy the openwhisk
+Deploy with the github source: github is actively managed, it is better to use github repo
+```
+cp mycluster.yaml ../../
+cd ../../
+helm install owdev ./helm/openwhisk -n openwhisk --create-namespace -f mycluster.yaml
+```
+Deploy with helm repo
 ```
 helm install owdev openwhisk/openwhisk -n openwhisk --create-namespace -f mycluster.yaml
+```
+Check the status
+```
 helm status owdev -n openwhisk
 ```
 STATUS should be "deployed"
@@ -214,7 +289,7 @@ wsk -i
 ## Delete Guest user and create new user
 ```
 kubectl -n openwhisk -ti exec owdev-wskadmin -- wskadmin user delete guest
-kubectl -n openwhisk -ti exec owdev-wskadmin -- wskadmin user create <user_name>
+kubectl -n openwhisk -ti exec owdev-wskadmin -- wskadmin user create <user_name> #NOTE: user_name is being namespace
 ```
 Take note of the AUTH key that the second wskadmin command shows 
 
@@ -282,12 +357,14 @@ strace -eopenat kubectl version
 ```
 
 ### connect: connection refused. Run 'wsk --help' for usage.
+
 If wsk command makes this problem, check all pods status is "running"
 ```
 kubectl get pods -A -n openwhisk
 ```
 
 ### Kafka, Redis, CouchDB, and zookeeper status is "pending"
+
 Disable "PersistentVolumes" in the mycluster.yaml
 ```
 k8s:
@@ -296,12 +373,50 @@ k8s:
 ```
 
 ### owdev-install-package status is "error"
-TBD: need more
-Add "https" api host protocol
+
+Find the error source:
+```
+kubectl get pods -A
+kubectl logs <PODS_NAME, something like "owdev-install-package-random_number"> -n openwhisk
+```
+If its error is
+
+1. error: Package update failed: The connection failed, or timed out. (HTTP status code 400)
 ```
 whisk:
   ingress:
-    apiHostProto: "https"
+    apiHostProto: "https" #NOTE: check whether this is set to "http"
 ```
 
+2. node: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.28' not found (required by node)
 
+This is because openwhisk/ow-utils OS image is based on Ubuntu 18.04, which only supports 'GLIBC_2.27'
+
+There's still no image based on newer than Ubuntu 18.04, we should use our customized image.
+
+We have one image: spark77/openwhisk-utils. Add below lines in your "mycluster.yaml" code
+```
+utility:
+  imageName: "spark77/openwhisk-util"
+  imageTag: "latest"
+```
+
+3. Defaulted container "install-packages" out of: install-packages, wait-for-healthy-invoker (init)
+
+This is because "install-pacakge" container is deployed on the worker nodes, and there's no connection.
+
+Check the port "10250", "10257" and "10259" in the ufw setting.
+```
+sudo ufw status numbered
+```
+If no port allowed found, allow ports.
+```
+sudo ufw allow 10250/tcp
+sudo ufw allow 10257/tcp
+sudo ufw allow 10259/tcp
+sudo ufw enable
+```
+
+4. error: Unable to get package 'apimgmt': The supplied authentication is invalid (code 14y9kilBRUg8IEzcgezDhcaz6z4kw8hd)
+
+This is because of nginx certificate error, Check your certificate files
