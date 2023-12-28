@@ -420,3 +420,5 @@ sudo ufw enable
 4. error: Unable to get package 'apimgmt': The supplied authentication is invalid (code 14y9kilBRUg8IEzcgezDhcaz6z4kw8hd)
 
 This is because of nginx certificate error, Check your certificate files
+
+Another reason is that if you don't provide your certificate on the nginx and edit "auth"-"system" in the yaml file, "install-package" will find that "auth"-"system" key is not matching to the certificate provided by openwhisk system. If you don't provide your certificate, you may need to use native "auth"-"system" key
