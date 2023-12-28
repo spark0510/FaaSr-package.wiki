@@ -398,7 +398,7 @@ We have one image: spark77/openwhisk-utils. Add below lines in your "mycluster.y
 ```
 utility:
   imageName: "spark77/openwhisk-util"
-  imageTag: "latest"
+  imageTag: "1.0.0.1"
 ```
 
 3. Defaulted container "install-packages" out of: install-packages, wait-for-healthy-invoker (init)
