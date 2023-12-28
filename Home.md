@@ -422,3 +422,13 @@ sudo ufw enable
 This is because of nginx certificate error, Check your certificate files
 
 Another reason is that if you don't provide your certificate on the nginx and edit "auth"-"system" in the yaml file, "install-package" will find that "auth"-"system" key is not matching to the certificate provided by openwhisk system. If you don't provide your certificate, you may need to use native "auth"-"system" key
+
+### Helm error
+Command 'helm' is available in '/snap/bin/helm'
+The command could not be located because '/snap/bin' is not included in the PATH environment variable.
+helm: command not found
+
+Try this:
+```
+export PATH=$PATH:/snap/bin
+```
