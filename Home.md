@@ -335,6 +335,7 @@ wsk -i action invoke /faasr/greeting --result
 ## Terminate openwhisk deployment
 ```
 helm uninstall owdev -n openwhisk
+kubectl delete pods --all -n openwhisk
 ```
 
 ## Troubleshooting
@@ -385,7 +386,7 @@ If its error is
 ```
 whisk:
   ingress:
-    apiHostProto: "https" #NOTE: check whether this is set to "http"
+    apiHostProto: "https" #NOTE: check whether this is set to "https"
 ```
 
 2. node: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.28' not found (required by node)
