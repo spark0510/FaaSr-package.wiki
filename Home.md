@@ -1,4 +1,4 @@
-# OpenWhisk deployment on Ubuntu
+# OpenWhisk deployment on Kubernetes (Ubuntu OS)
 
 ## Reference
 https://github.com/237summit/k8s_core_labs
