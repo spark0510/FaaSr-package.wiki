@@ -7,6 +7,13 @@ https://github.com/apache/openwhisk-deploy-kube/blob/master/docs/k8s-diy-ubuntu.
 
 https://github.com/FLARE-forecast/flare-forecast.github.io/wiki/FLARE-OpenWhisk-setup-on-Jetstream2
 
+https://hbayraktar.medium.com/how-to-install-kubernetes-cluster-on-ubuntu-22-04-step-by-step-guide-7dbf7e8f5f99
+
+## Pre-setup
+```
+```
+
+
 ## Install Docker
 ```
 sudo apt update
@@ -32,6 +39,7 @@ sudo systemctl start docker
 MUST off swap
 ```
 sudo swapoff -a
+sudo sed -i '/ swap / s/^\(.*\)$/#\1/g' /etc/fstab
 ```
 ```
 sudo apt-get update
@@ -248,6 +256,11 @@ wsk -i action create greeting greeting.js
 wsk -i action invoke /faasr/greeting --result
 ```
 
+
+## Terminate openwhisk deployment
+```
+helm uninstall owdev -n openwhisk
+```
 
 ## Troubleshooting
 ### [ERROR CRI]: container runtime is not running
