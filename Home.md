@@ -306,6 +306,7 @@ wsk -i
 
 ## Managing user by using wskadmin
 Create user / NOTE: without "-ns" parameter, namespace will be same as "user_name"
+
 Under the same namespace, you can add new user
 ```
 kubectl -n openwhisk -ti exec owdev-wskadmin -- wskadmin user create <user_name> -ns <name_space>
