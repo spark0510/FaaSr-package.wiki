@@ -15,6 +15,8 @@ https://docs.tigera.io/calico/latest/getting-started/kubernetes/quickstart
 
 https://github.com/weaveworks/weave
 
+https://github.com/apache/openwhisk/tree/master/tools/admin
+
 ## Pre-setup
 Update apt
 ```
@@ -302,16 +304,22 @@ sudo cp wsk /usr/local/bin/
 wsk -i
 ```
 
-## Delete Guest user and create new user
+## Managing user by using wskadmin
+Create user / NOTE: without "-ns" parameter, namespace will be same as "user_name"
+Under the same namespace, you can add new user
 ```
-kubectl -n openwhisk -ti exec owdev-wskadmin -- wskadmin user delete guest
-kubectl -n openwhisk -ti exec owdev-wskadmin -- wskadmin user create <user_name> #NOTE: user_name is being namespace
+kubectl -n openwhisk -ti exec owdev-wskadmin -- wskadmin user create <user_name> -ns <name_space>
 ```
 Take note of the AUTH key that the second wskadmin command shows 
 
 - you will need it to use the cluster! It will look something like:
 ```
 xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:yyyyyy...yyy
+```
+
+Delete user
+```
+kubectl -n openwhisk -ti exec owdev-wskadmin -- wskadmin user delete guest
 ```
 
 ## Setup Openwhisk property
