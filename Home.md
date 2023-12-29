@@ -9,6 +9,12 @@ https://github.com/FLARE-forecast/flare-forecast.github.io/wiki/FLARE-OpenWhisk-
 
 https://hbayraktar.medium.com/how-to-install-kubernetes-cluster-on-ubuntu-22-04-step-by-step-guide-7dbf7e8f5f99
 
+https://github.com/flannel-io/flannel
+
+https://docs.tigera.io/calico/latest/getting-started/kubernetes/quickstart
+
+https://github.com/weaveworks/weave
+
 ## Pre-setup
 Update apt
 ```
@@ -135,11 +141,20 @@ mkdir -p $HOME/.kube
 sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown $(id -u):$(id -g) $HOME/.kube/config
 ```
-
+You should set CNI to make containers communicate with the node.
 Create a network-use weaveNet
 ```
 kubectl apply -f https://github.com/weaveworks/weave/releases/download/v2.8.1/weave-daemonset-k8s.yaml
 ```
+If weaveNet doesn't work, use Calico instead
+```
+kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.27.0/manifests/tigera-operator.yaml
+```
+Or Use Flannel
+```
+kubectl apply -f https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
+```
+
 
 Set up firewall
 ```
