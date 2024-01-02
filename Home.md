@@ -229,7 +229,7 @@ sudo apt install snapd
 ```
 
 ```
-snap install helm --classic
+sudo snap install helm --classic
 sudo helm repo add openwhisk https://openwhisk.apache.org/charts
 sudo helm repo update
 ```
@@ -282,15 +282,15 @@ Deploy with the github source: github is actively managed, it is better to use g
 ```
 cp mycluster.yaml ../../
 cd ../../
-helm install owdev ./helm/openwhisk -n openwhisk --create-namespace -f mycluster.yaml
+sudo helm install owdev ./helm/openwhisk -n openwhisk --create-namespace -f mycluster.yaml
 ```
 Deploy with helm repo
 ```
-helm install owdev openwhisk/openwhisk -n openwhisk --create-namespace -f mycluster.yaml
+sudo helm install owdev openwhisk/openwhisk -n openwhisk --create-namespace -f mycluster.yaml
 ```
 Check the status
 ```
-helm status owdev -n openwhisk
+sudo helm status owdev -n openwhisk
 ```
 STATUS should be "deployed"
 
@@ -359,7 +359,7 @@ wsk -i action invoke /faasr/greeting --result
 
 ## Terminate openwhisk deployment
 ```
-helm uninstall owdev -n openwhisk
+sudo helm uninstall owdev -n openwhisk
 kubectl delete pods --all -n openwhisk
 ```
 
